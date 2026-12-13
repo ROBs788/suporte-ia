@@ -347,3 +347,9 @@ isso a camada 1 é a que importa.
 - **O que ainda falta para confiar nos números:** um segundo conjunto de casos que eu não
   tenha visto ao escrever os prompts, notas de pessoas para calibrar o juiz, e mais casos
   para o agente.
+
+## Licença
+
+O código está sob a [licença MIT](LICENSE). Ela não cobre os dados: os tickets do conjunto
+público, incluindo os 54 casos de teste em `avaliacao/casos/casos.jsonl`, continuam sob a
+licença CC BY-NC 4.0 dos autores, que exige crédito e não permite uso comercial.

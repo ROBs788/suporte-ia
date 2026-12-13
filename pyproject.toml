@@ -6,6 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "suporte-ia"
 version = "0.1.0"
 description = "Assistente de suporte com IA (RAG + agente) e painel de avaliação"
+license = "MIT"
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.115",
