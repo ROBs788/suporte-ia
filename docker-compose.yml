@@ -1,0 +1,60 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-suporte}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-suporte}
+      POSTGRES_DB: ${POSTGRES_DB:-suporte}
+    ports:
+      # 5433 na máquina, para não disputar a 5432 com outro Postgres local.
+      # Só em 127.0.0.1: o banco não fica acessível de fora, nem num servidor.
+      - "127.0.0.1:${PORTA_BANCO:-5433}:5432"
+    volumes:
+      - dados_pg:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-suporte}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-suporte}:${POSTGRES_PASSWORD:-suporte}@db:5432/${POSTGRES_DB:-suporte}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  painel:
+    build: .
+    command: streamlit run painel/app.py --server.port 8501 --server.address 0.0.0.0 --browser.gatherUsageStats false
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-suporte}:${POSTGRES_PASSWORD:-suporte}@db:5432/${POSTGRES_DB:-suporte}
+    ports:
+      - "8501:8501"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Carga da base de conhecimento. Não sobe com `docker compose up`; rode uma vez com:
+  #   docker compose run --rm carga
+  carga:
+    build: .
+    profiles: ["carga"]
+    command: python scripts/gerar_embeddings.py
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-suporte}:${POSTGRES_PASSWORD:-suporte}@db:5432/${POSTGRES_DB:-suporte}
+    volumes:
+      - ./dados:/app/dados:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  dados_pg:
